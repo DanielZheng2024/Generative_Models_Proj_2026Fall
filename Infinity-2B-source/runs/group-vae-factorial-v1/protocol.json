@@ -1,0 +1,539 @@
+{
+  "cfg": 4,
+  "temperature": 1,
+  "late_budget": [
+    103,
+    80,
+    58,
+    21
+  ],
+  "exploration": [
+    0,
+    16,
+    12,
+    4
+  ],
+  "source_revision": "af4902f24d3ca90ebbb446dd9891a59e0f82725f",
+  "gen_eval_protocol_sha256": "08b9157aa7385380ce9b858953519992eb33bd998cce289c8791cc75bb106507",
+  "subset_seed": 20261123,
+  "seeds": [
+    42,
+    137
+  ],
+  "methods": [
+    "original50",
+    "merged50",
+    "compiled50",
+    "merged_compiled50"
+  ],
+  "items": [
+    {
+      "source_index": 68,
+      "metadata": {
+        "tag": "single_object",
+        "include": [
+          {
+            "class": "cake",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a cake"
+      },
+      "reference": {
+        "42": "shards/08/images/00205/samples/0000.png",
+        "137": "shards/08/images/00205/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 23,
+      "metadata": {
+        "tag": "single_object",
+        "include": [
+          {
+            "class": "computer keyboard",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a computer keyboard"
+      },
+      "reference": {
+        "42": "shards/11/images/00070/samples/0000.png",
+        "137": "shards/11/images/00070/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 25,
+      "metadata": {
+        "tag": "single_object",
+        "include": [
+          {
+            "class": "bird",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a bird"
+      },
+      "reference": {
+        "42": "shards/01/images/00076/samples/0000.png",
+        "137": "shards/01/images/00076/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 79,
+      "metadata": {
+        "tag": "single_object",
+        "include": [
+          {
+            "class": "kite",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a kite"
+      },
+      "reference": {
+        "42": "shards/07/images/00238/samples/0000.png",
+        "137": "shards/07/images/00238/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 94,
+      "metadata": {
+        "tag": "two_object",
+        "include": [
+          {
+            "class": "frisbee",
+            "count": 1
+          },
+          {
+            "class": "vase",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a frisbee and a vase"
+      },
+      "reference": {
+        "42": "shards/10/images/00283/samples/0000.png",
+        "137": "shards/10/images/00283/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 155,
+      "metadata": {
+        "tag": "two_object",
+        "include": [
+          {
+            "class": "frisbee",
+            "count": 1
+          },
+          {
+            "class": "apple",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a frisbee and an apple"
+      },
+      "reference": {
+        "42": "shards/11/images/00466/samples/0000.png",
+        "137": "shards/11/images/00466/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 133,
+      "metadata": {
+        "tag": "two_object",
+        "include": [
+          {
+            "class": "computer keyboard",
+            "count": 1
+          },
+          {
+            "class": "microwave",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a computer keyboard and a microwave"
+      },
+      "reference": {
+        "42": "shards/01/images/00400/samples/0000.png",
+        "137": "shards/01/images/00400/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 135,
+      "metadata": {
+        "tag": "two_object",
+        "include": [
+          {
+            "class": "person",
+            "count": 1
+          },
+          {
+            "class": "snowboard",
+            "count": 1
+          }
+        ],
+        "prompt": "a photo of a person and a snowboard"
+      },
+      "reference": {
+        "42": "shards/03/images/00406/samples/0000.png",
+        "137": "shards/03/images/00406/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 205,
+      "metadata": {
+        "tag": "counting",
+        "include": [
+          {
+            "class": "apple",
+            "count": 3
+          }
+        ],
+        "exclude": [
+          {
+            "class": "apple",
+            "count": 4
+          }
+        ],
+        "prompt": "a photo of three apples"
+      },
+      "reference": {
+        "42": "shards/01/images/00616/samples/0000.png",
+        "137": "shards/01/images/00616/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 182,
+      "metadata": {
+        "tag": "counting",
+        "include": [
+          {
+            "class": "frisbee",
+            "count": 2
+          }
+        ],
+        "exclude": [
+          {
+            "class": "frisbee",
+            "count": 3
+          }
+        ],
+        "prompt": "a photo of two frisbees"
+      },
+      "reference": {
+        "42": "shards/02/images/00547/samples/0000.png",
+        "137": "shards/02/images/00547/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 190,
+      "metadata": {
+        "tag": "counting",
+        "include": [
+          {
+            "class": "bowl",
+            "count": 4
+          }
+        ],
+        "exclude": [
+          {
+            "class": "bowl",
+            "count": 5
+          }
+        ],
+        "prompt": "a photo of four bowls"
+      },
+      "reference": {
+        "42": "shards/10/images/00571/samples/0000.png",
+        "137": "shards/10/images/00571/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 194,
+      "metadata": {
+        "tag": "counting",
+        "include": [
+          {
+            "class": "sink",
+            "count": 3
+          }
+        ],
+        "exclude": [
+          {
+            "class": "sink",
+            "count": 4
+          }
+        ],
+        "prompt": "a photo of three sinks"
+      },
+      "reference": {
+        "42": "shards/02/images/00583/samples/0000.png",
+        "137": "shards/02/images/00583/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 318,
+      "metadata": {
+        "tag": "colors",
+        "include": [
+          {
+            "class": "parking meter",
+            "count": 1,
+            "color": "red"
+          }
+        ],
+        "prompt": "a photo of a red parking meter"
+      },
+      "reference": {
+        "42": "shards/06/images/00955/samples/0000.png",
+        "137": "shards/06/images/00955/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 349,
+      "metadata": {
+        "tag": "colors",
+        "include": [
+          {
+            "class": "book",
+            "count": 1,
+            "color": "blue"
+          }
+        ],
+        "prompt": "a photo of a blue book"
+      },
+      "reference": {
+        "42": "shards/01/images/01048/samples/0000.png",
+        "137": "shards/01/images/01048/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 298,
+      "metadata": {
+        "tag": "colors",
+        "include": [
+          {
+            "class": "carrot",
+            "count": 1,
+            "color": "purple"
+          }
+        ],
+        "prompt": "a photo of a purple carrot"
+      },
+      "reference": {
+        "42": "shards/10/images/00895/samples/0000.png",
+        "137": "shards/10/images/00895/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 275,
+      "metadata": {
+        "tag": "colors",
+        "include": [
+          {
+            "class": "tv remote",
+            "count": 1,
+            "color": "yellow"
+          }
+        ],
+        "prompt": "a photo of a yellow tv remote"
+      },
+      "reference": {
+        "42": "shards/11/images/00826/samples/0000.png",
+        "137": "shards/11/images/00826/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 447,
+      "metadata": {
+        "tag": "position",
+        "include": [
+          {
+            "class": "chair",
+            "count": 1
+          },
+          {
+            "class": "cell phone",
+            "count": 1,
+            "position": [
+              "right of",
+              0
+            ]
+          }
+        ],
+        "prompt": "a photo of a cell phone right of a chair"
+      },
+      "reference": {
+        "42": "shards/03/images/01342/samples/0000.png",
+        "137": "shards/03/images/01342/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 359,
+      "metadata": {
+        "tag": "position",
+        "include": [
+          {
+            "class": "fork",
+            "count": 1
+          },
+          {
+            "class": "stop sign",
+            "count": 1,
+            "position": [
+              "above",
+              0
+            ]
+          }
+        ],
+        "prompt": "a photo of a stop sign above a fork"
+      },
+      "reference": {
+        "42": "shards/11/images/01078/samples/0000.png",
+        "137": "shards/11/images/01078/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 390,
+      "metadata": {
+        "tag": "position",
+        "include": [
+          {
+            "class": "parking meter",
+            "count": 1
+          },
+          {
+            "class": "stop sign",
+            "count": 1,
+            "position": [
+              "above",
+              0
+            ]
+          }
+        ],
+        "prompt": "a photo of a stop sign above a parking meter"
+      },
+      "reference": {
+        "42": "shards/06/images/01171/samples/0000.png",
+        "137": "shards/06/images/01171/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 398,
+      "metadata": {
+        "tag": "position",
+        "include": [
+          {
+            "class": "kite",
+            "count": 1
+          },
+          {
+            "class": "toilet",
+            "count": 1,
+            "position": [
+              "left of",
+              0
+            ]
+          }
+        ],
+        "prompt": "a photo of a toilet left of a kite"
+      },
+      "reference": {
+        "42": "shards/02/images/01195/samples/0000.png",
+        "137": "shards/02/images/01195/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 516,
+      "metadata": {
+        "tag": "color_attr",
+        "include": [
+          {
+            "class": "motorcycle",
+            "count": 1,
+            "color": "orange"
+          },
+          {
+            "class": "donut",
+            "count": 1,
+            "color": "pink"
+          }
+        ],
+        "prompt": "a photo of an orange motorcycle and a pink donut"
+      },
+      "reference": {
+        "42": "shards/00/images/01549/samples/0000.png",
+        "137": "shards/00/images/01549/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 544,
+      "metadata": {
+        "tag": "color_attr",
+        "include": [
+          {
+            "class": "cow",
+            "count": 1,
+            "color": "orange"
+          },
+          {
+            "class": "sandwich",
+            "count": 1,
+            "color": "purple"
+          }
+        ],
+        "prompt": "a photo of an orange cow and a purple sandwich"
+      },
+      "reference": {
+        "42": "shards/04/images/01633/samples/0000.png",
+        "137": "shards/04/images/01633/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 495,
+      "metadata": {
+        "tag": "color_attr",
+        "include": [
+          {
+            "class": "bowl",
+            "count": 1,
+            "color": "yellow"
+          },
+          {
+            "class": "baseball glove",
+            "count": 1,
+            "color": "white"
+          }
+        ],
+        "prompt": "a photo of a yellow bowl and a white baseball glove"
+      },
+      "reference": {
+        "42": "shards/03/images/01486/samples/0000.png",
+        "137": "shards/03/images/01486/samples/0001.png"
+      }
+    },
+    {
+      "source_index": 458,
+      "metadata": {
+        "tag": "color_attr",
+        "include": [
+          {
+            "class": "parking meter",
+            "count": 1,
+            "color": "purple"
+          },
+          {
+            "class": "laptop",
+            "count": 1,
+            "color": "red"
+          }
+        ],
+        "prompt": "a photo of a purple parking meter and a red laptop"
+      },
+      "reference": {
+        "42": "shards/02/images/01375/samples/0000.png",
+        "137": "shards/02/images/01375/samples/0001.png"
+      }
+    }
+  ]
+}

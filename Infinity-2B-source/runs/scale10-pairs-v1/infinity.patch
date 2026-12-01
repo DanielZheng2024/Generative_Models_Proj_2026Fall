@@ -1,0 +1,61 @@
+--- a/infinity/models/infinity.py
++++ b/infinity/models/infinity.py
+@@ -535,7 +535,16 @@
+         
+         num_stages_minus_1 = len(scale_schedule)-1
+         summed_codes = 0
++        probe = getattr(self, 'paired_probe', None)
++        resume = probe is not None and probe.prefix is not None
+         for si, pn in enumerate(scale_schedule):   # si: i-th segment
++            if resume and si < 9:
++                continue
++            if probe is not None and si == 9:
++                last_stage, summed_codes = probe.fork(self, rng, last_stage, summed_codes)
++            selected = None
++            stage_rope = self.rope2d_freqs_grid
++            before_update = summed_codes.clone() if probe is not None and 8 <= si < 12 else None
+             cfg = cfg_list[si]
+             if si >= trunk_scale:
+                 break
+@@ -558,8 +567,13 @@
+                 if not self.add_lvl_embeding_only_first_block: 
+                     last_stage = self.add_lvl_embeding(last_stage, si, scale_schedule, need_to_pad=need_to_pad)
+                 
++                if probe is not None and si >= 9 and block_idx == 0:
++                    selected = probe.select(si, pn)
++                    if selected is not None:
++                        last_stage = last_stage.index_select(1, selected)
++                        stage_rope = probe.select_rope(self.rope2d_freqs_grid, scale_schedule, si, selected)
+                 for m in b.module:
+-                    last_stage = m(x=last_stage, cond_BD=cond_BD_or_gss, ca_kv=ca_kv, attn_bias_or_two_vector=None, attn_fn=attn_fn, scale_schedule=scale_schedule, rope2d_freqs_grid=self.rope2d_freqs_grid, scale_ind=si)
++                    last_stage = m(x=last_stage, cond_BD=cond_BD_or_gss, ca_kv=ca_kv, attn_bias_or_two_vector=None, attn_fn=attn_fn, scale_schedule=scale_schedule, rope2d_freqs_grid=stage_rope, scale_ind=si)
+                     if (cfg != 1) and (layer_idx in abs_cfg_insertion_layers):
+                         # print(f'add cfg={cfg} on {layer_idx}-th layer output')
+                         last_stage = cfg * last_stage[:B] + (1-cfg) * last_stage[B:]
+@@ -574,6 +588,11 @@
+                 logits_BlV = self.get_logits(last_stage[:B], cond_BD[:B]).mul(1/tau_list[si])
+             
+             if self.use_bit_label:
++                if selected is not None:
++                    # The native bit sampler consumes random numbers on the same full grid in every arm.
++                    dense_logits = logits_BlV.new_zeros((B, pn[1] * pn[2], logits_BlV.shape[-1]))
++                    dense_logits.index_copy_(1, selected, logits_BlV)
++                    logits_BlV = dense_logits
+                 tmp_bs, tmp_seq_len = logits_BlV.shape[:2]
+                 logits_BlV = logits_BlV.reshape(tmp_bs, -1, 2)
+                 idx_Bld = sample_with_top_k_top_p_also_inplace_modifying_logits_(logits_BlV, rng=rng, top_k=top_k or self.top_k, top_p=top_p or self.top_p, num_samples=1)[:, :, 0]
+@@ -595,8 +614,14 @@
+ 
+                 idx_Bld_list.append(idx_Bld)
+                 codes = vae.quantizer.lfq.indices_to_codes(idx_Bld, label_type='bit_label') # [B, d, 1, h, w] or [B, d, 1, 2h, 2w]
++                if selected is not None:
++                    mask = codes.new_zeros(pn[1] * pn[2])
++                    mask[selected] = 1
++                    codes = codes * mask.reshape(1, 1, 1, pn[1], pn[2])
+                 if si != num_stages_minus_1:
+                     summed_codes += F.interpolate(codes, size=vae_scale_schedule[-1], mode=vae.quantizer.z_interplote_up)
++                    if before_update is not None:
++                        probe.observe_update(before_update, summed_codes)
+                     last_stage = F.interpolate(summed_codes, size=vae_scale_schedule[si+1], mode=vae.quantizer.z_interplote_up) # [B, d, 1, h, w] or [B, d, 1, 2h, 2w]
+                     last_stage = last_stage.squeeze(-3) # [B, d, h, w] or [B, d, 2h, 2w]
+                     if self.apply_spatial_patchify: # patchify operation
