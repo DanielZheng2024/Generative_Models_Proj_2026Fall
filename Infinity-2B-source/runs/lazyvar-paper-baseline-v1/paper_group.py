@@ -1,4 +1,4 @@
-"""Fixed LazyVAR scale grouping on the pinned Infinity-2B model."""
+"""Fixed and adaptive LazyVAR scale grouping on the pinned Infinity-2B model."""
 
 import inspect
 from itertools import accumulate
@@ -117,7 +117,12 @@ class PaperGroup:
         counts, offsets = paper_budget(schedule)
         self.plans = {FIRST_SCALE: self.make_plan(FIRST_SCALE, counts, offsets)}
         if adaptive_threshold is not None:
-            raise ValueError("This baseline implements fixed scale grouping only")
+            if not 0 <= adaptive_threshold <= 2:
+                raise ValueError("The cosine update threshold must be between 0 and 2")
+            _, h, w = schedule[EARLY_FIRST_SCALE]
+            # Keep scale 9 dense so this candidate isolates moving it into the group.
+            self.plans[EARLY_FIRST_SCALE] = self.make_plan(
+                EARLY_FIRST_SCALE, [h * w, *counts], [0, *offsets])
         self.reset()
 
     def make_plan(self, first_scale, counts, offsets):
@@ -130,20 +135,27 @@ class PaperGroup:
         self.first_scale = first_scale
 
     def reset(self, strategy="paper"):
-        if strategy != "paper":
-            raise ValueError("This baseline implements the paper grouping strategy only")
+        if strategy not in ("paper", "early", "adaptive"):
+            raise ValueError(f"Unknown LazyVAR grouping strategy: {strategy}")
+        if strategy != "paper" and self.adaptive_threshold is None:
+            raise ValueError("Early grouping must be enabled at initialization")
         self.strategy = strategy
-        self.activate(FIRST_SCALE)
+        self.activate(EARLY_FIRST_SCALE if strategy == "early" else FIRST_SCALE)
         self.route_score = None
         self.calls = 0
         self.selected = []
         self.pending = ()
 
     def needs_score(self, scale):
-        return scale == self.first_scale - 1
+        return scale == self.first_scale - 1 or (
+            self.strategy == "adaptive" and scale == EARLY_FIRST_SCALE - 1)
 
     def observe_score(self, scale, score):
-        pass  # The fixed baseline does not route from the observed score.
+        if self.strategy == "adaptive" and scale == EARLY_FIRST_SCALE - 1:
+            # The host needs one scalar before dispatching the next Transformer pass.
+            self.route_score = torch.quantile(score.flatten(), 0.9).item()
+            if self.route_score <= self.adaptive_threshold:
+                self.activate(EARLY_FIRST_SCALE)
 
     def select(self, scale, current, latent, score, resize_mode, branches):
         index = scale - self.first_scale

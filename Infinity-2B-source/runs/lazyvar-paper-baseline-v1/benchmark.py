@@ -44,7 +44,8 @@ def main():
     experiments = parser.add_mutually_exclusive_group()
     experiments.add_argument("--compare-project", action="store_true",
                              help="Compare the paper and project groups with eager and compiled VAE decoding")
-    parser.set_defaults(adaptive_grouping=False)
+    experiments.add_argument("--adaptive-grouping", action="store_true",
+                             help="Compare fixed four-scale, fixed five-scale and adaptive grouping with eager VAE")
     parser.set_defaults(compare_text_kv_cache=False)
     parser.set_defaults(compare_visual_kv=False)
     parser.add_argument("--adaptive-update-threshold", type=float, default=0.02,
