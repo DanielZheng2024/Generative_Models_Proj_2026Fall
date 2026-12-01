@@ -48,7 +48,8 @@ def main():
                              help="Compare fixed four-scale, fixed five-scale and adaptive grouping with eager VAE")
     experiments.add_argument("--compare-text-kv-cache", action="store_true",
                              help="Compare paper LazyVAR with and without cross-attention text KV reuse")
-    parser.set_defaults(compare_visual_kv=False)
+    experiments.add_argument("--compare-visual-kv", action="store_true",
+                             help="Compare paper LazyVAR, preallocated image KV and CUDA Graph replay")
     parser.add_argument("--adaptive-update-threshold", type=float, default=0.02,
                         help="Group from scale 9 if the scale-8 update-index P90 is at most this value")
     config = parser.parse_args()
@@ -71,7 +72,7 @@ def main():
     elif config.compare_text_kv_cache:
         modes = CACHE_MODES
     elif config.compare_visual_kv:
-        modes = VISUAL_MODES
+        modes = VISUAL_MODES[:2]
     reference = modes[0]
     if config.compare_project:
         os.environ["TORCHINDUCTOR_CACHE_DIR"] = str(output / "cache" / "inductor")
@@ -117,17 +118,9 @@ def main():
 
             text_cache = TextKVCache(model)
         if config.compare_visual_kv:
-            from visual_kv import GraphedTrunk, VisualKV
+            from visual_kv import VisualKV
 
             visual_cache = VisualKV(model, group.prefix + sum(paper_counts))
-            prompts = [WARMUP_PROMPT, *(item["metadata"]["prompt"] for item in plan["items"][:config.prompts])]
-            encoded = tokenizer(prompts, max_length=512, truncation=True)
-            prompts_by_length = {}
-            for prompt, tokens in zip(prompts, encoded["input_ids"]):
-                prompts_by_length.setdefault(len(tokens), prompt)
-            print(f"CUDA Graph text lengths: {sorted(prompts_by_length)}", flush=True)
-            prefixes = tuple(itertools.accumulate((h * w for _, h, w in SCHEDULE[:FIRST_SCALE]), initial=0))
-            graphed_trunk = GraphedTrunk(trunk, visual_cache, prefixes)
         if config.compare_project:
             import compare
             from group import LateGroup, build_forward
@@ -322,18 +315,7 @@ def main():
             "cross_attention_layers": len(text_cache.forwards),
             "transformer_calls_per_image": FIRST_SCALE + 1,
         } if config.compare_text_kv_cache else None,
-        "visual_kv": {
-            "buffer_bytes": visual_cache.bytes(),
-            "graph_conditioning": "Exact text length, no padding",
-            "graph_capture_setup_ms_by_text_length": {
-                length: replay.capture_ms for length, replay in graphed_trunk.by_length.items()
-            },
-            "graph_prepare_requests": graph_prepare_requests,
-            "graph_allocated_delta_bytes": graph_allocated_delta,
-            "graph_reserved_delta_bytes": graph_reserved_delta,
-            "memory_protocol": "Graph deltas measured around graph warmup after eager buffer allocation. "
-                               "Per-method peak counters include resources resident in the shared process.",
-        } if config.compare_visual_kv else None,
+        "visual_kv": {"buffer_bytes": visual_cache.bytes()} if config.compare_visual_kv else None,
         "summary": summary, "warmups": warmups, "rows": rows,
     })
 
