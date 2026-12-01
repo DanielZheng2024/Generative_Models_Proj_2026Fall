@@ -28,6 +28,7 @@ MODES = ("dense", "lazyvar_paper")
 COMPARISON_MODES = ("lazyvar_paper", "lazyvar_paper_compiled", "project_eager", "project_compiled")
 CACHE_MODES = ("lazyvar_paper", "lazyvar_paper_text_kv_cache")
 VISUAL_MODES = ("lazyvar_paper", "lazyvar_paper_visual_kv", "lazyvar_paper_visual_kv_graph")
+HISTORY_MODES = ("lazyvar_paper", "lazyvar_paper_packed_full", "lazyvar_paper_masked_history")
 GROUPING_STRATEGIES = {"lazyvar_paper": "paper", "lazyvar_early": "early", "lazyvar_adaptive": "adaptive"}
 WARMUP_PROMPT = "a photo of an apple on a wooden table"
 
@@ -50,6 +51,8 @@ def main():
                              help="Compare paper LazyVAR with and without cross-attention text KV reuse")
     experiments.add_argument("--compare-visual-kv", action="store_true",
                              help="Compare paper LazyVAR, preallocated image KV and CUDA Graph replay")
+    experiments.add_argument("--compare-history-kv", action="store_true",
+                             help="Compare paper LazyVAR, packed full history and mask-pruned packed history")
     parser.add_argument("--adaptive-update-threshold", type=float, default=0.02,
                         help="Group from scale 9 if the scale-8 update-index P90 is at most this value")
     config = parser.parse_args()
@@ -73,6 +76,8 @@ def main():
         modes = CACHE_MODES
     elif config.compare_visual_kv:
         modes = VISUAL_MODES
+    elif config.compare_history_kv:
+        modes = HISTORY_MODES
     reference = modes[0]
     if config.compare_project:
         os.environ["TORCHINDUCTOR_CACHE_DIR"] = str(output / "cache" / "inductor")
@@ -113,6 +118,10 @@ def main():
         probe = Probe()
         print(f"LazyVAR retained tokens: {paper_counts}, ranking offsets: {paper_offsets}", flush=True)
         eager_decode = vae.decode
+        if config.compare_history_kv:
+            from history_kv import HistoryKV
+
+            history_cache = HistoryKV(model, group)
         if config.compare_text_kv_cache:
             from text_kv_cache import TextKVCache
 
@@ -146,6 +155,7 @@ def main():
             cached_text = method == CACHE_MODES[1]
             buffered_visual = method in VISUAL_MODES[1:]
             graph_visual = method == VISUAL_MODES[2]
+            packed_history = method in HISTORY_MODES[1:]
             decode = compiled_decode if method.endswith("_compiled") else eager_decode
             infer = paper if lazy else dense
             group.reset(GROUPING_STRATEGIES.get(method, "paper"))
@@ -167,6 +177,10 @@ def main():
                         result = infer(*args, **kwargs)
                 elif buffered_visual:
                     with visual_cache:
+                        result = infer(*args, **kwargs)
+                elif packed_history:
+                    history_cache.mode = "packed_full" if method == HISTORY_MODES[1] else "masked_history"
+                    with history_cache:
                         result = infer(*args, **kwargs)
                 else:
                     result = infer(*args, **kwargs)
@@ -204,6 +218,8 @@ def main():
                 "peak_allocated_bytes": torch.cuda.max_memory_allocated(),
                 "peak_reserved_bytes": torch.cuda.max_memory_reserved(),
             }
+            if packed_history:
+                stats["history_kv"] = history_cache.stats
             if config.adaptive_grouping:
                 if group.strategy == "adaptive" and group.route_score is None:
                     raise RuntimeError("Adaptive grouping did not make a routing decision")
@@ -248,9 +264,9 @@ def main():
                 images = {}
                 for position, method in enumerate(orders[pair % len(orders)]):
                     image, stats = render(method, seed, prompt)
-                    if config.compare_text_kv_cache or config.compare_visual_kv:
+                    if config.compare_text_kv_cache or config.compare_visual_kv or config.compare_history_kv:
                         stats["image_sha256"] = hashlib.sha256(image.tobytes()).hexdigest()
-                    if config.compare_visual_kv:
+                    if config.compare_visual_kv or config.compare_history_kv:
                         images[method] = image
                     if pair == 0:
                         if image.std() <= 2:
@@ -258,7 +274,7 @@ def main():
                         save_image(output / f"{method}.png", image)
                     rows.append(dict(pair=pair, source_index=item["source_index"], prompt=prompt,
                                      seed=seed, method=method, position=position, **stats))
-                if config.compare_visual_kv:
+                if config.compare_visual_kv or config.compare_history_kv:
                     ref_image = images[reference].astype(np.int16)
                     for row in rows[-len(modes):]:
                         difference = np.abs(images[row["method"]].astype(np.int16) - ref_image)
@@ -275,11 +291,11 @@ def main():
         stats["vae_p50_ms"] = statistics.median(row["vae_ms"] for row in selected)
         if config.adaptive_grouping:
             stats["group_start_counts"] = dict(Counter(row["group_start_scale"] for row in selected))
-        if config.compare_text_kv_cache or config.compare_visual_kv:
+        if config.compare_text_kv_cache or config.compare_visual_kv or config.compare_history_kv:
             stats["pixel_exact_vs_reference"] = sum(
                 reference_by_pair[row["pair"]]["image_sha256"] == row["image_sha256"] for row in selected
             )
-        if config.compare_visual_kv:
+        if config.compare_visual_kv or config.compare_history_kv:
             stats["pixel_mae_p50_vs_reference"] = statistics.median(row["pixel_mae_vs_reference"] for row in selected)
         for timer in ("wall_ms", "generation_ms"):
             stats[f"paired_speedup_{timer}"] = statistics.median(
@@ -306,7 +322,9 @@ def main():
         },
         "method_settings": {
             method: {"vae_compiled": method.endswith("_compiled"), "text_kv_cached": method == CACHE_MODES[1],
-                     "visual_kv_preallocated": method in VISUAL_MODES[1:], "cuda_graph": method == VISUAL_MODES[2]}
+                     "visual_kv_preallocated": method in VISUAL_MODES[1:], "cuda_graph": method == VISUAL_MODES[2],
+                     "history_kv": ("packed_full" if method == HISTORY_MODES[1] else "masked_history")
+                     if method in HISTORY_MODES[1:] else None}
             for method in modes
         },
         "project": {"group_one_based": [12, 13], "kept_tokens": plan["late_budget"]}
