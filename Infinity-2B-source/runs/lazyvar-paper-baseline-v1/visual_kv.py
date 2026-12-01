@@ -1,7 +1,8 @@
-"""Use preallocated per-layer buffers for image K/V."""
+"""Use fixed addresses for image K/V and optionally replay Infinity's Transformer stages."""
 
 import inspect
 from textwrap import dedent
+import time
 
 import torch
 
@@ -78,3 +79,107 @@ class VisualKV:
     def bytes(self):
         return sum(buffer.bytes() for buffer in self.buffers)
 
+
+class StageReplay:
+    def __init__(self, runner, inputs, fixed):
+        hidden, _, _, rope, _ = inputs
+        self.hidden = hidden.clone()
+        self.scale = fixed[2]
+        self.rope_key, rope_table = next(iter(rope.items()))
+        self.dynamic_rope = len(fixed) == 9  # The merged group passes the scale-causal mask.
+        self.rope = {self.rope_key: rope_table.clone()} if self.dynamic_rope else rope
+        self.prefix = runner.prefixes[self.scale]
+        self.present = self.prefix + hidden.shape[1]
+        self.graph = torch.cuda.CUDAGraph()
+
+        def run():
+            runner.cache.attach_prefix(self.prefix)
+            condition, text, cond = runner.shared
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
+                return runner.trunk(self.hidden, condition, text, self.rope, cond, *fixed)
+
+        started = time.perf_counter()
+        current = torch.cuda.current_stream()
+        runner.stream.wait_stream(current)
+        with torch.cuda.stream(runner.stream):
+            run()
+            run()
+        current.wait_stream(runner.stream)
+        with torch.cuda.graph(self.graph, pool=runner.pool, stream=runner.stream):
+            self.output = run()
+        runner.capture_ms[self.scale + 1] = (time.perf_counter() - started) * 1000
+
+    def replay(self, hidden, rope):
+        self.hidden.copy_(hidden)
+        if self.dynamic_rope:
+            self.rope[self.rope_key].copy_(rope[self.rope_key])
+        self.graph.replay()
+        return self.output
+
+
+class TextLengthGraph:
+    """Capture one ordered set of stages at the original packed text length."""
+
+    def __init__(self, trunk, cache, prefixes, text_length):
+        self.trunk = trunk
+        self.cache = cache
+        self.prefixes = prefixes
+        self.text_length = text_length
+        self.pool = torch.cuda.graph_pool_handle()
+        self.stream = torch.cuda.Stream()
+        self.stages = {}
+        self.shared = None
+        self.capture_ms = {}
+        self.next_scale = 0
+
+    def set_condition(self, condition, text, cond):
+        packed, offsets, length = text
+        if length != self.text_length or offsets.shape != (3,) or packed.shape[0] != 2 * length:
+            raise ValueError("CUDA Graph expects batch 1 with two equal-length CFG text branches")
+        if self.shared is None:
+            static_text = torch.empty_like(packed), torch.empty_like(offsets), length
+            self.shared = torch.empty_like(condition), static_text, torch.empty_like(cond)
+        static_condition, (static_packed, static_offsets, _), static_cond = self.shared
+        static_condition.copy_(condition)
+        static_cond.copy_(cond)
+        static_offsets.copy_(offsets)
+        static_packed.copy_(packed)
+
+    def __call__(self, *args):
+        inputs, fixed = args[:5], args[5:]
+        hidden, condition, text, rope, cond = inputs
+        scale = fixed[2]
+        if scale != self.next_scale:
+            raise RuntimeError(f"Shared CUDA Graph pool expected scale {self.next_scale}, got {scale}")
+        if scale == 0:
+            self.set_condition(condition, text, cond)
+        if scale not in self.stages:
+            self.stages[scale] = StageReplay(self, inputs, fixed)
+        stage = self.stages[scale]
+        output = stage.replay(hidden, rope)
+        self.cache.attach_prefix(stage.present)
+        self.next_scale = (scale + 1) % len(self.prefixes)
+        return output
+
+
+class GraphedTrunk:
+    """Reuse image K/V across text lengths, with a separate graph pool for each length."""
+
+    def __init__(self, trunk, cache, prefixes):
+        self.trunk = trunk
+        self.cache = cache
+        self.prefixes = prefixes
+        self.by_length = {}
+        self.active = None
+        self.prepared = False
+
+    def __call__(self, *args):
+        scale = args[7]
+        if scale == 0:
+            length = args[2][2]
+            if length not in self.by_length:
+                if self.prepared:
+                    raise RuntimeError(f"Text length {length} was not captured before measurement")
+                self.by_length[length] = TextLengthGraph(self.trunk, self.cache, self.prefixes, length)
+            self.active = self.by_length[length]
+        return self.active(*args)
