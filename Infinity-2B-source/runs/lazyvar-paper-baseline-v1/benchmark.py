@@ -46,7 +46,8 @@ def main():
                              help="Compare the paper and project groups with eager and compiled VAE decoding")
     experiments.add_argument("--adaptive-grouping", action="store_true",
                              help="Compare fixed four-scale, fixed five-scale and adaptive grouping with eager VAE")
-    parser.set_defaults(compare_text_kv_cache=False)
+    experiments.add_argument("--compare-text-kv-cache", action="store_true",
+                             help="Compare paper LazyVAR with and without cross-attention text KV reuse")
     parser.set_defaults(compare_visual_kv=False)
     parser.add_argument("--adaptive-update-threshold", type=float, default=0.02,
                         help="Group from scale 9 if the scale-8 update-index P90 is at most this value")
