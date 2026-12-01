@@ -1,0 +1,28 @@
+{
+  "protocol_sha256": "08b9157aa7385380ce9b858953519992eb33bd998cce289c8791cc75bb106507",
+  "methods": [
+    "lazyvar",
+    "adaptive",
+    "text_kv",
+    "image_kv",
+    "image_kv_graph",
+    "combined"
+  ],
+  "adaptive_threshold": 0.0656,
+  "seeds": [
+    42,
+    137,
+    233,
+    509
+  ],
+  "prompts": 553,
+  "images_per_method": 2212,
+  "cfg": 4,
+  "temperature": 1,
+  "vae_compiled": false,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "torch": "2.7.0+cu128",
+  "cuda": "12.8",
+  "wall_timer": "Text encoding through image on CPU; excludes loading, graph preparation and PNG I/O.",
+  "generation_timer": "CUDA events around Infinity inference including VAE, after text encoding."
+}
