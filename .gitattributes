@@ -1,0 +1,3 @@
+# Preserve pinned source bytes for forward-generation SHA checks.
+* -text
+*.sh text eol=lf
